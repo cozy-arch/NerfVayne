@@ -59,6 +59,18 @@
             "maxChordDifficulty": 2,
             "type": "boss",
             "specialParam": 1.6
+        },
+        {
+            "name": "Phantom Cat",
+            "speed": 6.5,
+            "damage": 18,
+            "reward": 45,
+            "revealOneByOne": true,
+            "minSteps": 3,
+            "maxSteps": 5,
+            "maxChordDifficulty": 2,
+            "type": "phantom",
+            "specialParam": 0.5
         }
     ]
 }

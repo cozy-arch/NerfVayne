@@ -6,6 +6,7 @@
 #include "KeyChord.h"
 #include "RunConfig.h"
 #include "GameExceptions.h"
+#include "PhantomCat.h"
 
 int main() {
     try{
@@ -18,6 +19,7 @@ int main() {
     std::cout << "Config: " << config << "\n";
 
     BattleRun run(config);
+    PhantomCat::registerInFactory();
     if (!run.loadAndSpawnWave("assets/chords.json", "assets/enemies.json", enemyCount))
     {
         std::cout<<"error";

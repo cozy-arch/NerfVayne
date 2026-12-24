@@ -77,6 +77,7 @@ target_sources(${MAIN_LIBRARY_NAME}
         src/internal/Detail.cpp
         src/EnemyTypes.cpp
         src/EnemyFactory.cpp
+        src/PhantomCat.cpp
 )
 
 # NOTE: Add all defined targets (e.g. executables, libraries, etc. )
