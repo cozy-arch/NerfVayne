@@ -9,14 +9,14 @@
 
 struct EnemySpec {
     std::string name;
-    double distanceToBase;
-    double speed;
-    int damage;
-    int reward;
-    bool revealOneByOne;
+    double distanceToBase = 0.0;
+    double speed = 0.0;
+    int damage = 0;
+    int reward = 0;
+    bool revealOneByOne = false;
     std::vector<KeyChord> sequence;
-    double specialParam;
-};
+    double specialParam = 0.0;
+    };
 
 class EnemyFactory {
 
