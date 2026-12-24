@@ -1,6 +1,10 @@
 #include "BattleRun.h"
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include "GameExceptions.h"
+#include "EnemyTypes.h"
+#include <utility>
+#include "EnemyFactory.h"
 
 BattleRun::BattleRun(const RunConfig& config_): config(config_), chordCatalog(), activeEnemies(), baseHp(config_.getStartingBaseHp()), score(0), combo(0), gold(0), rng(config_.getSeed()){}
 
@@ -16,16 +20,16 @@ std::ostream& operator<<(std::ostream& os, const BattleRun& run) {
     os << run.config << " " << run.baseHp << " " << run.score << " " << run.combo << " " << run.gold << " \n";
     
     for(size_t i = 0; i < run.activeEnemies.size(); ++i)
-        os << "  - " << run.activeEnemies[i] << "\n";
+        os << "  - " << *run.activeEnemies[i] << "\n";
     return os;
 }
 
 void BattleRun::advanceTime(double deltaSeconds){
     for (size_t i = 0; i < activeEnemies.size(); ){
-        activeEnemies[i].advance(deltaSeconds, config.getSpeedMultiplier());
-        if (activeEnemies[i].reachedBase())
+        activeEnemies[i]->advance(deltaSeconds, config.getSpeedMultiplier());
+        if (activeEnemies[i]->reachedBase())
         {
-            baseHp = baseHp - activeEnemies[i].getDamage();
+            baseHp = baseHp - activeEnemies[i]->getDamage();
             if(baseHp < 0)
                 baseHp = 0;
             activeEnemies.erase(activeEnemies.begin() + static_cast<std::ptrdiff_t>(i));
@@ -39,14 +43,17 @@ void BattleRun::advanceTime(double deltaSeconds){
 int BattleRun::processInput(const KeyChord& input){
     int hits = 0;
     for (size_t i = 0; i < activeEnemies.size(); ){
-        if (activeEnemies[i].tryHit(input, 10.0))
+        if (activeEnemies[i]->tryHit(input, 10.0))
         {
             ++hits;
             ++combo;
             score = score + 10 * input.getDifficulty() * combo;
-            if (activeEnemies[i].isDefeated())
+            if (const auto* boss = dynamic_cast<const BossCat*>(activeEnemies[i].get()); boss != nullptr && boss->isEnraged()) {
+                 score += 25;
+            }
+            if (activeEnemies[i]->isDefeated())
             {
-                gold += activeEnemies[i].getReward();
+                gold += activeEnemies[i]->getReward();
                 score += 50;
                 activeEnemies.erase(activeEnemies.begin() + static_cast<std::ptrdiff_t>(i));
             }
@@ -79,10 +86,14 @@ std::vector<KeyChord> BattleRun::generateRandomSequence(int minSteps, int maxSte
     return result;
 }
 
+
+
 bool BattleRun::loadAndSpawnWave(const std::string& chordsPath, const std::string& enemiesPath, int enemyCount){
+    EnemyFactory::registerDefaultTypes();
+    if(enemyCount <= 0) throw InvalidConfigException("Enemy count must be positive");
     std::ifstream chordsFile(chordsPath);
-    if(!chordsFile.is_open())
-        return false;
+    if(!chordsFile.is_open()) throw DataLoadException("Cannot open " + chordsPath);
+        
     nlohmann::json chordsJson; 
     chordsFile >> chordsJson;
     chordCatalog.clear();
@@ -95,11 +106,11 @@ bool BattleRun::loadAndSpawnWave(const std::string& chordsPath, const std::strin
     }
     
     std::ifstream enemiesFile(enemiesPath);
-    if (!enemiesFile.is_open()) return false;
+    if (!enemiesFile.is_open()) throw DataLoadException("Cannot open " + enemiesPath);
     nlohmann::json enemiesJson;
     enemiesFile >> enemiesJson;
     const auto& enemyList = enemiesJson["enemies"];
-    if (enemyList.empty() || chordCatalog.empty()) return false;
+    if (enemyList.empty() || chordCatalog.empty()) throw DataLoadException("JSON data cannot be empty");
 
     activeEnemies.clear();
     std::uniform_int_distribution<size_t> enemyDist(0, enemyList.size() - 1);
@@ -121,11 +132,42 @@ bool BattleRun::loadAndSpawnWave(const std::string& chordsPath, const std::strin
         int minSteps = e["minSteps"].get<int>();
         int maxSteps = e["maxSteps"].get<int>();
         int maxChordDifficulty = e["maxChordDifficulty"].get<int>();
+        std::string type = e["type"].get<std::string>();
+        double specialParam = e["specialParam"].get<double>();
         int maxDiff = maxChordDifficulty;
         if (config.getMaxChordDifficulty() < maxDiff) 
             maxDiff = config.getMaxChordDifficulty();
         std::vector<KeyChord> seq = generateRandomSequence(minSteps + config.getExtraSteps(), maxSteps + config.getExtraSteps(), maxDiff);
-        activeEnemies.push_back(Enemy(name, 100.0 + i * 25.0, speed, damage, reward, revealOneByOne, seq));
+        /*
+        if (type == "runner")
+            activeEnemies.push_back(std::make_unique<RunnerCat>(name, 100.0 + i * 25.0, speed, damage, reward, revealOneByOne, seq, specialParam));
+        else if (type == "boss")
+            activeEnemies.push_back(std::make_unique<BossCat>(name, 100.0 + i * 25.0, speed, damage, reward, revealOneByOne, seq, specialParam));
+        else
+            activeEnemies.push_back(std::make_unique<ArmoredCat>(name, 100.0 + i * 25.0, speed, damage, reward, revealOneByOne, seq, specialParam));
+        */ //Dam update la o versiune mai curata
+        EnemySpec spec{name, 100.0 + i * 25.0, speed, damage, reward, revealOneByOne, seq, specialParam};
+        activeEnemies.push_back(EnemyFactory::create(type, spec));
     }
     return true;
+}
+
+BattleRun::BattleRun(const BattleRun& other) : config(other.config), chordCatalog(other.chordCatalog), activeEnemies(), baseHp(other.baseHp), score(other.score), combo(other.combo), gold(other.gold), rng(other.rng) {
+    for (const auto& enemy : other.activeEnemies) { activeEnemies.push_back(enemy->clone()); }
+}
+
+void swap(BattleRun& first, BattleRun& second) noexcept { 
+    using std::swap;
+    swap(first.config, second.config);
+    swap(first.chordCatalog, second.chordCatalog);
+    swap(first.activeEnemies, second.activeEnemies);
+    swap(first.baseHp, second.baseHp);
+    swap(first.score, second.score);
+    swap(first.combo, second.combo);
+    swap(first.gold, second.gold);
+    swap(first.rng, second.rng);
+}
+
+BattleRun& BattleRun::operator=(BattleRun other) {
+    swap(*this, other); return *this;
 }

@@ -8,13 +8,14 @@
 #include <random>
 #include <string>
 #include <vector>
+#include <memory>
 
 
 class BattleRun{
     private:
         RunConfig config;
         std::vector<KeyChord> chordCatalog;
-        std::vector<Enemy> activeEnemies;
+        std::vector<std::unique_ptr<Enemy>> activeEnemies;
         int baseHp;
         int score;
         int combo;
@@ -30,6 +31,10 @@ class BattleRun{
             bool isGameOver() const;
             bool isVictory() const;
             friend std::ostream& operator<<(std::ostream& os, const BattleRun& run);
+            BattleRun(const BattleRun& other);
+            BattleRun& operator=(BattleRun other);
+            ~BattleRun() = default;
+            friend void swap(BattleRun& first, BattleRun& second) noexcept;
 };
 
 

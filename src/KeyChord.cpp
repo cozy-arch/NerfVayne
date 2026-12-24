@@ -1,5 +1,6 @@
 #include "KeyChord.h"
 #include <algorithm>
+#include "GameExceptions.h"
 
 bool KeyChord::matches(const KeyChord& input) const {
     if(input.keys == keys) {
@@ -30,6 +31,7 @@ KeyChord::KeyChord(int id_,const std::vector<std::string>& keys_, int difficulty
 */
 
 KeyChord::KeyChord(const std::vector<std::string>& keys_, int difficulty_) : keys(keys_), difficulty(difficulty_) {
+    if( keys.empty() ) throw GameplayException("KeyChord must contain at least one key");
     std::sort(keys.begin(), keys.end());
 } 
 

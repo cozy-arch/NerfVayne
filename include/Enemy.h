@@ -5,6 +5,7 @@
 #include <ostream>
 #include <string>
 #include <vector>
+#include <memory>
 
 class Enemy {
     private:
@@ -16,12 +17,13 @@ class Enemy {
         bool revealOneByOne;
         std::vector<KeyChord> sequence;
         size_t currentStep;
+        static int totalSpawned;
     public:
         Enemy(const std::string& name_, double distanceToBase_, double speed_, int damage_, int reward_, bool revealOneByOne_, const std::vector<KeyChord>& sequence_);
 
         Enemy(const Enemy& other);
         Enemy& operator=(const Enemy& other);
-        ~Enemy();
+        virtual ~Enemy();
 
         ///metode care modifica inamicul 
         bool tryHit(const KeyChord& input, double knockback);
@@ -35,6 +37,17 @@ class Enemy {
 
         ///afisare
         friend std::ostream& operator<<(std::ostream& os, const Enemy& enemy);
+
+        static int getTotalSpawned();
+        virtual std::unique_ptr<Enemy> clone() const = 0;
+        virtual double effectiveKnockback(double baseKnockback) const = 0;
+
+    protected:
+        double getDistance() const;
+        size_t getCurrentStep() const;
+        size_t getSequenceSize() const;
+        virtual void printExtra(std::ostream& os) const = 0;
+        virtual double effectiveSpeedMultiplier(double baseMultiplier) const;
 };
 
 #endif

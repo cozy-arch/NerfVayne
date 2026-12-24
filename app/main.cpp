@@ -5,9 +5,10 @@
 #include "Enemy.h"
 #include "KeyChord.h"
 #include "RunConfig.h"
+#include "GameExceptions.h"
 
 int main() {
-
+    try{
     int difficulty;
     std::string boss;
     int baseHp; unsigned int seed; int enemyCount;
@@ -22,7 +23,8 @@ int main() {
         std::cout<<"error";
         return(1); //exit nu apeleaza destructori
     }
-
+    BattleRun checkpoint(run);
+    checkpoint = run;
     while (!run.isGameOver() && !run.isVictory()) {
         std::cout << run << "\n";
         int keyCount;
@@ -54,5 +56,11 @@ int main() {
         std::cout << "GAME OVER!\n";
     else
         std::cout << "Run Stopped.\n";
+    std::cout << "Total enemies spawned: " << Enemy::getTotalSpawned() << "\n";
     return 0;
+    }
+    catch (const DataLoadException& e) { std::cerr << e.what() << "\n"; return 1; }
+    catch (const InvalidConfigException& e) { std::cerr << e.what() << "\n"; return 1; }
+    catch (const GameplayException& e) { std::cerr << e.what() << "\n"; return 1; }
+    catch (const std::exception& e) { std::cerr << e.what() << "\n"; return 1; }
 }

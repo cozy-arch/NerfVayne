@@ -1,13 +1,20 @@
 #include "RunConfig.h"
+#include "GameExceptions.h"
 
     RunConfig::RunConfig(int difficultyLevel_, const std::string& selectedBoss_, int startingBaseHp_, unsigned int seed_):  difficultyLevel(difficultyLevel_), selectedBoss(selectedBoss_), startingBaseHp(startingBaseHp_), seed(seed_){
+
+        /*
         if(difficultyLevel < 1)
             difficultyLevel = 1;
         else if(difficultyLevel > 3)
             difficultyLevel = 3;
         if (startingBaseHp < 10) 
             startingBaseHp = 10;
-        }
+        } */ //Fostul setup, pus in V1
+
+        if(difficultyLevel < 1 || difficultyLevel > 3) throw InvalidConfigException("Difficulty must be between 1 and 3");
+        if(startingBaseHp < 10) throw InvalidConfigException("Base HP must be at least 10");
+    }
 
     double RunConfig::getSpeedMultiplier() const {
         if(difficultyLevel == 1)

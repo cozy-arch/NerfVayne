@@ -8,7 +8,9 @@
             "revealOneByOne": false,
             "minSteps": 2,
             "maxSteps": 3,
-            "maxChordDifficulty": 1
+            "maxChordDifficulty": 1,
+            "type": "armored",
+            "specialParam": 1.0
         },
         {
             "name": "Zoomies Cat",
@@ -18,7 +20,9 @@
             "revealOneByOne": false,
             "minSteps": 3,
             "maxSteps": 4,
-            "maxChordDifficulty": 1
+            "maxChordDifficulty": 1,
+            "type": "runner",
+            "specialParam": 55.0
         },
         {
             "name": "Shield Cat",
@@ -28,7 +32,9 @@
             "revealOneByOne": true,
             "minSteps": 3,
             "maxSteps": 4,
-            "maxChordDifficulty": 2
+            "maxChordDifficulty": 2,
+            "type": "armored",
+            "specialParam": 0.4
         },
         {
             "name": "Shadow Panther",
@@ -38,7 +44,9 @@
             "revealOneByOne": true,
             "minSteps": 4,
             "maxSteps": 5,
-            "maxChordDifficulty": 2
+            "maxChordDifficulty": 2,
+            "type": "runner",
+            "specialParam": 65.0
         },
         {
             "name": "Boss Chonker",
@@ -48,7 +56,9 @@
             "revealOneByOne": true,
             "minSteps": 5,
             "maxSteps": 7,
-            "maxChordDifficulty": 2
+            "maxChordDifficulty": 2,
+            "type": "boss",
+            "specialParam": 1.6
         }
     ]
 }

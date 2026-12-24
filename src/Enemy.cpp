@@ -1,10 +1,11 @@
 #include "Enemy.h"
+int Enemy::totalSpawned = 0;
 
-Enemy::Enemy(const std::string& name_, double distanceToBase_, double speed_, int damage_, int reward_, bool revealOneByOne_, const std::vector<KeyChord>& sequence_): name(name_), distanceToBase(distanceToBase_), speed(speed_), damage(damage_), reward(reward_), revealOneByOne(revealOneByOne_), sequence(sequence_), currentStep(0) {}
+Enemy::Enemy(const std::string& name_, double distanceToBase_, double speed_, int damage_, int reward_, bool revealOneByOne_, const std::vector<KeyChord>& sequence_): name(name_), distanceToBase(distanceToBase_), speed(speed_), damage(damage_), reward(reward_), revealOneByOne(revealOneByOne_), sequence(sequence_), currentStep(0) { ++totalSpawned;}
 
 
 //constructor de copiere
-Enemy::Enemy(const Enemy& other): name(other.name), distanceToBase(other.distanceToBase), speed(other.speed), damage(other.damage), reward(other.reward), revealOneByOne(other.revealOneByOne), sequence(other.sequence), currentStep(other.currentStep) {}
+Enemy::Enemy(const Enemy& other): name(other.name), distanceToBase(other.distanceToBase), speed(other.speed), damage(other.damage), reward(other.reward), revealOneByOne(other.revealOneByOne), sequence(other.sequence), currentStep(other.currentStep) { ++totalSpawned;}
 
 //operator de atribuire
 Enemy& Enemy::operator=(const Enemy& other) {
@@ -41,7 +42,7 @@ bool Enemy::tryHit(const KeyChord& input, double knockback)
     if(sequence[currentStep].matches(input))
     {
         ++currentStep;
-        distanceToBase = distanceToBase + knockback;
+        distanceToBase = distanceToBase + effectiveKnockback(knockback);
         return true;
     }
     return false;
@@ -50,7 +51,7 @@ bool Enemy::tryHit(const KeyChord& input, double knockback)
 //avansam pe harta
 void Enemy::advance(double deltaSeconds, double speedMultiplier)
 {
-    distanceToBase = distanceToBase - speed * speedMultiplier * deltaSeconds;
+    distanceToBase = distanceToBase - speed * effectiveSpeedMultiplier(speedMultiplier) * deltaSeconds;
     if(reachedBase())
         distanceToBase = 0.0;
 }
@@ -65,7 +66,9 @@ int Enemy::getReward() const {
 
 std::ostream& operator<<(std::ostream& os, const Enemy& enemy)
 {
-    os << enemy.name << " (dist: " << enemy.distanceToBase << ") -> ";
+    os << enemy.name;
+    enemy.printExtra(os);
+    os << " (dist: " << enemy.distanceToBase << ") -> ";
     if(enemy.isDefeated())
         os << "[DEFEATED]";
     else if(enemy.revealOneByOne)
@@ -85,4 +88,22 @@ std::ostream& operator<<(std::ostream& os, const Enemy& enemy)
         }
     }
     return os;
+}
+
+int Enemy::getTotalSpawned() { return totalSpawned; }
+
+double Enemy::getDistance() const {
+    return distanceToBase;
+}
+
+size_t Enemy::getCurrentStep() const {
+    return currentStep;
+}
+
+size_t Enemy::getSequenceSize() const {
+    return sequence.size();
+}
+
+double Enemy::effectiveSpeedMultiplier(double baseMultiplier) const {
+    return baseMultiplier;
 }
