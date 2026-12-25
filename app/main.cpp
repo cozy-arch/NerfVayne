@@ -25,13 +25,17 @@ int main() {
         std::cout<<"error";
         return(1); //exit nu apeleaza destructori
     }
+    run.loadBuffs("assets/buffs.json");
     BattleRun checkpoint(run);
     checkpoint = run;
     while (!run.isGameOver() && !run.isVictory()) {
         std::cout << run << "\n";
         int keyCount;
-        if (!(std::cin >> keyCount) || keyCount <= 0) 
+        if (!(std::cin >> keyCount) || keyCount == 0) 
             break;
+
+        if (keyCount == -1) { std::string buffId; if (std::cin >> buffId) { try { std::cout << "Bought buff -> " << run.buyBuff(buffId) << "\n"; } catch (const GameplayException& e) { std::cout << e.what() << "\n"; } } continue; }
+
         std::vector<std::string> pressed;
         for (int i = 0; i < keyCount; ++i){
             std::string k; 

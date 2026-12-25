@@ -1,0 +1,22 @@
+{
+    "buffs": [
+        {
+            "id": "heal",
+            "name": "Zoomies",
+            "cost": 20,
+            "power": 30.0
+        },
+        {
+            "id": "knockback",
+            "name": "Slap From Above",
+            "cost": 25,
+            "power": 2.0
+        },
+        {
+            "id": "JamesMay",
+            "name": "Captain Slow",
+            "cost": 30,
+            "power": 0.6
+        }
+    ]
+}

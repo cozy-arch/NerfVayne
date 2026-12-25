@@ -9,12 +9,17 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include "BuffStrategy.h"
+#include "Catalog.h"
 
 
 class BattleRun{
     private:
         RunConfig config;
-        std::vector<KeyChord> chordCatalog;
+        Catalog<KeyChord> chordCatalog;
+        Catalog<BuffOffer> buffCatalog;
+        double knockbackMultiplier;
+        double slowMultiplier;
         std::vector<std::unique_ptr<Enemy>> activeEnemies;
         int baseHp;
         int score;
@@ -35,6 +40,8 @@ class BattleRun{
             BattleRun& operator=(BattleRun other);
             ~BattleRun() = default;
             friend void swap(BattleRun& first, BattleRun& second) noexcept;
+            void loadBuffs(const std::string& buffsPath);
+            std::string buyBuff(const std::string& buffId);
 };
 
 

@@ -6,7 +6,7 @@
 #include <utility>
 #include "EnemyFactory.h"
 
-BattleRun::BattleRun(const RunConfig& config_): config(config_), chordCatalog(), activeEnemies(), baseHp(config_.getStartingBaseHp()), score(0), combo(0), gold(0), rng(config_.getSeed()){}
+BattleRun::BattleRun(const RunConfig& config_): config(config_), chordCatalog(), buffCatalog(), knockbackMultiplier(1.0), slowMultiplier(1.0), activeEnemies(), baseHp(config_.getStartingBaseHp()), score(0), combo(0), gold(0), rng(config_.getSeed()){}
 
 bool BattleRun::isGameOver() const {
     return baseHp <= 0;
@@ -26,7 +26,7 @@ std::ostream& operator<<(std::ostream& os, const BattleRun& run) {
 
 void BattleRun::advanceTime(double deltaSeconds){
     for (size_t i = 0; i < activeEnemies.size(); ){
-        activeEnemies[i]->advance(deltaSeconds, config.getSpeedMultiplier());
+        activeEnemies[i]->advance(deltaSeconds, config.getSpeedMultiplier() * slowMultiplier);
         if (activeEnemies[i]->reachedBase())
         {
             baseHp = baseHp - activeEnemies[i]->getDamage();
@@ -43,7 +43,7 @@ void BattleRun::advanceTime(double deltaSeconds){
 int BattleRun::processInput(const KeyChord& input){
     int hits = 0;
     for (size_t i = 0; i < activeEnemies.size(); ){
-        if (activeEnemies[i]->tryHit(input, 10.0))
+        if (activeEnemies[i]->tryHit(input, 10.0 * knockbackMultiplier))
         {
             ++hits;
             ++combo;
@@ -69,20 +69,28 @@ int BattleRun::processInput(const KeyChord& input){
 }
 
 std::vector<KeyChord> BattleRun::generateRandomSequence(int minSteps, int maxSteps, int maxDifficulty){
-    std::vector<KeyChord> eligible;
+    Catalog<KeyChord> eligible;
+    /*
     for (size_t i = 0; i < chordCatalog.size(); ++i)
         if(chordCatalog[i].getDifficulty() <= maxDifficulty)
-            eligible.push_back(chordCatalog[i]);
+            eligible.push_back(chordCatalog[i]); */ // Dam update la o versiune mai curata
+
+    for (const auto& c : chordCatalog.getAll()) 
+        if (c.getDifficulty() <= maxDifficulty) 
+            eligible.add(c);
+    
     if(eligible.empty())
         return {};
     if(maxSteps < minSteps)
         maxSteps = minSteps;
     std::uniform_int_distribution<int> lenDist(minSteps, maxSteps);
     int length = lenDist(rng);
-    std::uniform_int_distribution<size_t> idxDist(0, eligible.size() - 1);
+    //std::uniform_int_distribution<size_t> idxDist(0, eligible.size() - 1); 
+    //nu mai folosim prentru ca am inlocuit vectorul cu Catalog
     std::vector<KeyChord> result;
     for (int i = 0; i < length; ++i)
-        result.push_back(eligible[idxDist(rng)]);
+        result.push_back(eligible.pickRandom(rng));
+        //result.push_back(eligible[idxDist(rng)]); schimbat pentru ca am inlocuit vectorul cu Catalog
     return result;
 }
 
@@ -102,7 +110,8 @@ bool BattleRun::loadAndSpawnWave(const std::string& chordsPath, const std::strin
         std::vector<std::string> keys = item["keys"].get<std::vector<std::string>>();
         int difficulty = item["difficulty"].get<int>();
         //chordCatalog.push_back(KeyChord(id, keys, difficulty));
-        chordCatalog.push_back(KeyChord(keys, difficulty));
+        //chordCatalog.push_back(KeyChord(keys, difficulty)); a fost si nu va mai fi
+        chordCatalog.add(KeyChord(keys, difficulty));
     }
     
     std::ifstream enemiesFile(enemiesPath);
@@ -152,7 +161,7 @@ bool BattleRun::loadAndSpawnWave(const std::string& chordsPath, const std::strin
     return true;
 }
 
-BattleRun::BattleRun(const BattleRun& other) : config(other.config), chordCatalog(other.chordCatalog), activeEnemies(), baseHp(other.baseHp), score(other.score), combo(other.combo), gold(other.gold), rng(other.rng) {
+BattleRun::BattleRun(const BattleRun& other) : config(other.config), chordCatalog(other.chordCatalog),  buffCatalog(other.buffCatalog), knockbackMultiplier(other.knockbackMultiplier), slowMultiplier(other.slowMultiplier), activeEnemies(), baseHp(other.baseHp), score(other.score), combo(other.combo), gold(other.gold), rng(other.rng) {
     for (const auto& enemy : other.activeEnemies) { activeEnemies.push_back(enemy->clone()); }
 }
 
@@ -160,6 +169,9 @@ void swap(BattleRun& first, BattleRun& second) noexcept {
     using std::swap;
     swap(first.config, second.config);
     swap(first.chordCatalog, second.chordCatalog);
+    swap(first.buffCatalog, second.buffCatalog);
+    swap(first.knockbackMultiplier, second.knockbackMultiplier);
+    swap(first.slowMultiplier, second.slowMultiplier);
     swap(first.activeEnemies, second.activeEnemies);
     swap(first.baseHp, second.baseHp);
     swap(first.score, second.score);
@@ -170,4 +182,39 @@ void swap(BattleRun& first, BattleRun& second) noexcept {
 
 BattleRun& BattleRun::operator=(BattleRun other) {
     swap(*this, other); return *this;
+}
+
+void BattleRun::loadBuffs(const std::string& buffsPath)
+{
+    std::ifstream buffsFile(buffsPath);
+    if (!buffsFile.is_open()) throw DataLoadException("Cannot open " + buffsPath);
+    nlohmann::json buffsJson;
+    buffsFile >> buffsJson;
+    const auto& buffList = buffsJson["buffs"];
+    if (buffList.empty()) throw DataLoadException("Buff JSON data cannot be empty");
+
+    buffCatalog.clear();
+    for (const auto& item : buffList) {
+        BuffOffer offer;
+        offer.id = item["id"].get<std::string>();
+        offer.name = item["name"].get<std::string>();
+        offer.cost = item["cost"].get<int>();
+        offer.power = item["power"].get<double>();
+        buffCatalog.add(offer);
+    }
+}
+std::string BattleRun::buyBuff(const std::string& buffId)
+{
+    for (const auto& offer : buffCatalog.getAll()) {
+        if (offer.id == buffId) {
+            if (gold < offer.cost) {
+                throw GameplayException("Not enough gold to buy this buff.");
+            }
+            gold -= offer.cost;
+            auto strategy = createBuffStrategy(offer);
+            strategy->apply(baseHp, config.getStartingBaseHp(), knockbackMultiplier, slowMultiplier);
+            return "Bought buff: " + offer.name + " (Cost: " + std::to_string(offer.cost) + ", Power: " + std::to_string(offer.power) + ")";
+        }
+    }
+    throw GameplayException("Buff ID not found: " + buffId);
 }
